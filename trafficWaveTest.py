@@ -9,9 +9,8 @@ from datetime import datetime
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-TARGET = "<target ip, needs to be filled in>"
 HTTP_T = "http://example.com"
-HTTPS_T = "https://google.com"
+HTTPS_T = "https://example.com"
 PORT = 80
 HTTPS_PORT = 443
 
@@ -40,24 +39,13 @@ class Metrics:
             self.total_time += duration
             self.bytes += byte_count
 
-# TCP test
-def tcp_test(metrics):
-    start = time.time()
-    try:
-        s = socket.create_connection((TARGET, PORT), timeout=1)
-        s.send(b"GET / HTTP/1.1\r\nHost: test\r\n\r\n")
-        data = s.recv(1024)
-        s.close()
-        metrics.log(True, time.time() - start, len(data))
-    except:
-        metrics.log(False, time.time() - start, 0)
-
 # HTTP test
 def http_test(metrics):
     start = time.time()
     try:
         r = requests.get(f"{HTTP_T}", timeout=1)
         metrics.log(True, time.time() - start, len(r.content))
+        # print("HTTP success")
     except:
         metrics.log(False, time.time() - start, 0)
 
@@ -65,21 +53,9 @@ def http_test(metrics):
 def https_test(metrics):
     start = time.time()
     try:
-        r = requests.get(f"{HTTPS_T}", verify=True, timeout=1)
+        r = requests.get(f"{HTTPS_T}", verify=False, timeout=1)
         metrics.log(True, time.time() - start, len(r.content))
-    except:
-        metrics.log(False, time.time() - start, 0)
-
-# ICMP ping test
-def ping_test(metrics):
-    start = time.time()
-    try:
-        result = subprocess.run(
-            ["ping", "-c", "1", TARGET],
-            stdout=subprocess.DEVNULL
-        )
-        success = result.returncode == 0
-        metrics.log(success, time.time() - start, 0)
+        # print("HTTPS success")
     except:
         metrics.log(False, time.time() - start, 0)
 
@@ -95,7 +71,7 @@ def run_wave(name, config):
     metrics = Metrics()
     threads = []
 
-    tests = [tcp_test, http_test, https_test, ping_test]
+    tests = [http_test, https_test]
 
     start_time = time.time()
 
